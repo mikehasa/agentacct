@@ -2,6 +2,7 @@ import json
 import os
 import socket
 import sqlite3
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -1009,6 +1010,31 @@ def test_local_api_summary_reports_usage_context_bridge(tmp_path):
     assert summary["usage_context_bridge"]["attributed_usage_records"] == 1
     assert summary["usage_context_bridge"]["links"][0]["section_count"] == 1
     assert summary["usage_context_bridge"]["links"][0]["usage_debug_count"] == 1
+
+
+def test_work_item_detail_accepts_slashes_in_listed_id(tmp_path):
+    with TestClient(create_local_api_app(store_dir=str(tmp_path)), base_url="http://127.0.0.1") as client:
+        response = client.post(
+            "/work-events",
+            json={
+                "source": "codex",
+                "event_kind": "section",
+                "status": "completed",
+                "section_id": "phase/build",
+                "title": "Build",
+                "summary": "Compiled the sample project and verified its output.",
+                "client": "codex",
+                "client_session_id": "session",
+            },
+        )
+        assert response.status_code == 200
+        item = client.get("/work-items").json()["work_items"][0]
+        assert item["work_id"] == "codex::session::phase/build"
+        for key in (item["work_id"], quote(item["work_id"], safe=""), "phase/build"):
+            detail = client.get(f"/work-items/{key}")
+            assert detail.status_code == 200, detail.text
+            assert detail.json()["work_item"] == item
+        assert client.get("/work-items/phase/missing").status_code == 404
 
 
 def test_local_api_derived_work_ledger_endpoints_do_not_count_usage_debug_cost(tmp_path):
