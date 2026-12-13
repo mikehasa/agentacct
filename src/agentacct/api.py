@@ -4114,7 +4114,7 @@ def create_local_api_app(
         ledger = _derived_work_ledger(events, fingerprint=fingerprint)
         return {"schema_version": ledger["schema_version"], "work_items": ledger["work_items"][:limit]}
 
-    @app.get("/work-items/{work_id}")
+    @app.get("/work-items/{work_id:path}")
     def work_item(work_id: str) -> dict[str, Any]:
         """One work item by namespaced work_id (raw section_id fallback kept)."""
         events, fingerprint = _dashboard_events()
