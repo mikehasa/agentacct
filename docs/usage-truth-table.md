@@ -28,6 +28,7 @@ agentacct usage truth-table --json
 
 ## Important boundaries
 
+- Within one OpenClaw JSONL file, the importer counts the first usage-bearing assistant row for each entry ID (or message ID if the entry ID is absent). Without either ID, it compares the original timestamp, model, provider, token counts and cost. Identical anonymous rows still count once.
 - MCP setup proves that an agent can report work to agentacct. It does not automatically parse private session logs or prove exact billing.
 - MCP is a first-class semantic source, not a fallback to hooks. Hooks can prove mechanical activity when MCP did not fire; they cannot invent task meaning.
 - Metadata-only hooks do not capture token usage or cost. They deliberately omit prompts, responses, thoughts, tool arguments/results, stdout, and stderr.
