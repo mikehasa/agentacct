@@ -10021,8 +10021,21 @@ def _read_openclaw_jsonl_usage(
                 continue
             model = _limited_optional_text(message.get("modelId") or message.get("model") or current_model, 120)
             provider = _limited_optional_text(message.get("provider") or current_provider, 80)
-            timestamp = _openclaw_timestamp_seconds(message.get("timestamp") or obj.get("timestamp"))
-            record_id = (timestamp, model, provider, input_tokens, output_tokens, cache_read, cache_write, total_tokens, _openclaw_cost_total(usage))
+            raw_timestamp = message.get("timestamp") or obj.get("timestamp")
+            timestamp = _openclaw_timestamp_seconds(raw_timestamp)
+            # Separate turns can report identical usage in the same second.
+            # Prefer stable IDs for replays and retain subsecond precision otherwise.
+            record_id: tuple[object, ...]
+            for kind, value in (("entry", obj.get("id")), ("message", message.get("id"))):
+                if (isinstance(value, str) and value.strip()) or type(value) is int:
+                    record_id = (kind, value)
+                    break
+            else:
+                record_id = (
+                    raw_timestamp if isinstance(raw_timestamp, (str, int, float)) else None,
+                    model, provider, input_tokens, output_tokens, cache_read, cache_write,
+                    total_tokens, _openclaw_cost_total(usage),
+                )
             if record_id in seen_records:
                 continue
             seen_records.add(record_id)
